@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulasi posisi 9 kotak talenta ASN berdasarkan Kepka BKN 411/2025.">
+<title>Kalkulator 9 Kotak Talenta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+/* Layout: form on the left, sticky result panel on the right; on phones the result stacks below and a bottom bar keeps the box visible. */
+:root{
+  --bg:#EEF2F1; --surface:#FFFFFF; --ink:#12202A; --muted:#566870; --line:#D2DCDA;
+  --accent:#0B6B66; --accent-ink:#FFFFFF; --tint:#E3F0EE; --hi:#F2B53A; --hi-ink:#2B1D00;
+  --font-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --font-body:"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1718; --surface:#152224; --ink:#E6EEEC; --muted:#93A6A6; --line:#2A3C3E;
+    --accent:#4CC2B8; --accent-ink:#04201E; --tint:#1B3234; --hi:#F2B53A; --hi-ink:#2B1D00; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1718; --surface:#152224; --ink:#E6EEEC; --muted:#93A6A6; --line:#2A3C3E;
+  --accent:#4CC2B8; --accent-ink:#04201E; --tint:#1B3234; --hi:#F2B53A; --hi-ink:#2B1D00; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);margin:0;
+  padding-inline:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px));padding-block:24px 96px}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15}
+h2{font-size:1.05rem}
+.lede{color:var(--muted);margin:.5rem 0 0;max-width:62ch}
+.eyebrow{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 .5rem}
+.notice{margin:20px 0;padding:10px 14px;background:var(--tint);border-radius:8px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.notice p{margin:0;font-size:.9rem;min-width:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;font-size:.85rem;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.form{display:flex;flex-direction:column;gap:28px;min-width:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;width:100%}
+.axis-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:6px}
+.axis-head span{font-size:.8rem;color:var(--muted)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:6px 16px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+@media (max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+.row label{font-weight:500;min-width:0}
+.row .w{font-size:.75rem;color:var(--muted);font-weight:400;display:block}
+.row .help{grid-column:1/-1;font-size:.78rem;color:var(--muted);margin:0}
+select,input[type=number]{width:100%;font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}
+input[type=number]{font-variant-numeric:tabular-nums}
+.sub{display:grid;gap:8px;margin-top:2px;grid-column:1/-1}
+.sub .row{border:0;padding:2px 0 2px 14px;border-left:2px solid var(--line)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;position:sticky;top:max(16px,env(safe-area-inset-top,0px));min-width:0}
+@media (max-width:860px){.panel{position:static}}
+.grid9{display:grid;grid-template-columns:22px repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,64px) 22px;gap:4px;margin:14px 0 6px}
+.cell{border:1px solid var(--line);border-radius:6px;display:flex;align-items:flex-start;justify-content:flex-start;padding:4px 7px;font:600 .85rem var(--font-display);color:var(--muted)}
+.cell.succ{background:var(--tint);color:var(--accent)}
+.cell.on{background:var(--hi);color:var(--hi-ink);border-color:var(--hi);font-size:1.5rem;align-items:center;justify-content:center;box-shadow:0 0 0 3px color-mix(in srgb,var(--hi) 35%,transparent)}
+.ax{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.ax.y{writing-mode:vertical-rl;transform:rotate(180deg);grid-row:1/4}
+.ax.x{grid-column:2/5}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi div{border-top:2px solid var(--ink);padding-top:6px;min-width:0}
+.kpi small{display:block;color:var(--muted);font-size:.74rem}
+.kpi b{font:700 1.5rem var(--font-display);font-variant-numeric:tabular-nums}
+.kpi em{font-style:normal;font-size:.78rem;color:var(--muted)}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.8rem;font-weight:600;background:var(--tint);color:var(--accent)}
+.badge.no{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.final{background:var(--tint);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:.88rem}
+.final b{font:700 1.3rem var(--font-display);font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--muted);font-weight:500}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:.88rem}
+.foot{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;max-width:80ch}
+.foot p{margin:0 0 6px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:none;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:20}
+.bar a{color:var(--bg);font-weight:600;font-size:.85rem}
+.bar b{font:700 1.1rem var(--font-display)}
+@media (max-width:860px){.bar{display:flex}}
+@media (prefers-reduced-motion:no-preference){.cell{transition:background .2s,font-size .2s}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Simulasi berbasis Kepka BKN 411/2025</p>
+    <h1>Kalkulator 9 Kotak Talenta ASN</h1>
+    <p class="lede">Isi data kinerja dan potensial, lalu lihat posisi di 9 kotak, Nilai Talenta, dan status suksesi sesuai Lampiran I Keputusan Kepala BKN Nomor 411 Tahun 2025.</p>
+  </header>
+
+  <div class="notice">
+    <p id="note">Terisi dengan contoh Sdr. Budi dari dokumen (jabatan target JPT Pratama). Ganti isian dengan datamu.</p>
+    <div class="btns"><button type="button" id="ex" class="primary">Isi contoh Budi</button><button type="button" id="rs">Atur ulang</button></div>
+  </div>
+
+  <div class="layout">
+    <form class="form" id="f" onsubmit="return false">
+      <fieldset>
+        <legend><div class="axis-head"><h2>Sumbu Kinerja (Y)</h2><span>Utama 60% + Penguat 40%</span></div></legend>
+        <div class="row"><label for="predikat">Predikat kinerja tahunan<span class="w">Kinerja Utama · bobot 60%</span></label><select id="predikat"></select></div>
+        <div class="row"><label for="penghargaan">Penghargaan tertinggi, 5 tahun terakhir<span class="w">Kinerja Penguat · bobot 15%</span></label><select id="penghargaan"></select></div>
+        <div class="row"><label for="tim">Kedudukan tertinggi di tim kerja, 2 tahun terakhir<span class="w">Kinerja Penguat · bobot 15%</span></label><select id="tim"></select></div>
+        <div class="row"><label for="fb">Hasil umpan balik 360°<span class="w">Kinerja Penguat · bobot 10%</span></label><select id="fb"></select></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><div class="axis-head"><h2>Sumbu Potensial (X)</h2><span>Kompetensi 40 · Potensi 25 · Kualifikasi 20 · Integritas 15</span></div></legend>
+        <div class="row"><label for="kompetensi">Nilai penilaian kompetensi (0-100)<span class="w">Kompetensi manajerial dan sosial kultural · bobot 20%</span></label><input type="number" id="kompetensi" min="0" max="100" step="any" inputmode="decimal"></div>
+        <div class="row"><label>Pengembangan kompetensi, 3 tahun terakhir<span class="w">Rata-rata dua tabel · bobot 10%</span></label><span></span>
+          <div class="sub">
+            <div class="row"><label for="sertif">Jumlah sertifikat kepesertaan pelatihan</label><input type="number" id="sertif" min="0" step="1" inputmode="numeric"></div>
+            <div class="row"><label for="sertifikasi">Jumlah sertifikasi keahlian / diklat penjenjangan</label><input type="number" id="sertifikasi" min="0" step="1" inputmode="numeric"></div>
+          </div></div>
+        <div class="row"><label>Pengalaman jabatan<span class="w">Rata-rata tiga unsur · bobot 10%</span></label><span></span>
+          <div class="sub">
+            <div class="row"><label for="lama">Lama dalam jenjang jabatan</label><select id="lama"></select></div>
+            <div class="row"><label for="ragam">Keragaman riwayat jabatan</label><select id="ragam"></select></div>
+            <div class="row"><label for="nondef">Penugasan jabatan nondefinitif</label><select id="nondef"></select></div>
+          </div></div>
+        <div class="row"><label for="potensi">Total nilai asesmen potensi (0-40)<span class="w">Delapan indikator, masing-masing 0-5 · bobot 25%</span></label><input type="number" id="potensi" min="0" max="40" step="any" inputmode="decimal">
+          <p class="help">Dikonversi ke skala 100 dengan nilai ÷ 40 × 100.</p></div>
+        <div class="row"><label for="pend">Pendidikan formal terakhir<span class="w">Kualifikasi · bobot 10%</span></label><select id="pend"></select></div>
+        <div class="row"><label for="ilmu">Kesesuaian bidang ilmu dengan rumpun jabatan target<span class="w">Kualifikasi · bobot 10%</span></label><select id="ilmu"></select></div>
+        <div class="row"><label for="disiplin">Riwayat hukuman disiplin, 5 tahun terakhir<span class="w">Integritas dan moralitas · bobot 15%</span></label><select id="disiplin"></select></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><div class="axis-head"><h2>Kompetensi teknis (opsional)</h2><span>Hanya untuk kotak 7, 8, 9</span></div></legend>
+        <div class="row"><label for="jenjang">Jenjang jabatan target<span class="w">Menentukan bobot 9 kotak dan kompetensi teknis (Tabel 14)</span></label><select id="jenjang"></select></div>
+        <div class="row"><label for="teknis">Nilai kompetensi teknis (0-100)<span class="w">Dinilai Komite Talenta setelah pemetaan</span></label><input type="number" id="teknis" min="0" max="100" step="any" inputmode="decimal"></div>
+        <div class="row"><label for="adaptif">Bobot teknis dinaikkan ke batas maksimum</label><input type="checkbox" id="adaptif" style="justify-self:start;width:18px;height:18px">
+          <p class="help">Untuk jabatan teknis tertentu, Tabel 14 membolehkan bobot teknis naik hingga 25/35/45/55%.</p></div>
+      </fieldset>
+    </form>
+
+    <aside class="panel" id="out" aria-live="polite">
+      <h2>Hasil</h2>
+      <div class="grid9" id="grid"></div>
+      <div class="kpi">
+        <div><small>Kinerja (Y)</small><b id="y">-</b><br><em id="yc"></em></div>
+        <div><small>Potensial (X)</small><b id="x">-</b><br><em id="xc"></em></div>
+        <div><small>Kotak</small><b id="box">-</b><br><em id="boxd"></em></div>
+        <div><small>Nilai Talenta</small><b id="nt">-</b><br><em>50% Y + 50% X</em></div>
+      </div>
+      <span class="badge" id="succ"></span>
+      <div class="final" id="final"></div>
+      <details open>
+        <summary>Rincian penghitungan</summary>
+        <div class="tw"><table id="tb"></table></div>
+      </details>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <p>Alat simulasi, bukan hasil penilaian resmi. Penetapan talenta dilakukan Komite Talenta instansi dan BKN.</p>
+    <p>Sumber: Keputusan Kepala BKN Nomor 411 Tahun 2025, Lampiran I (Tabel 1-14). Instansi boleh memakai skala potensial lain sesuai peraturan manajemen talenta masing-masing.</p>
+    <p>Batas tabel pengembangan kompetensi di dokumen tumpang tindih (6-8 dan 4-6). Kalkulator memakai: 8 atau lebih = 100, 6-7 = 75, 4-5 = 50, 1-3 = 25, 0 = 0.</p>
+    <p>Contoh Budi di dokumen memberi Penghargaan 25% tanpa baris 360°. Kalkulator mengikuti Tabel 1 (15% dan 360° 10%); dengan 360° bernilai 75, Kinerja tetap 90. Dokumen menulis Nilai Akhir 89,79 (dipotong), kalkulator membulatkan ke 89,80.</p>
+  </div>
+</div>
+
+<div class="bar"><span>Kotak <b id="bbox">-</b> · Talenta <b id="bnt">-</b></span><a href="#out">Lihat hasil</a></div>
+
+<script>
+const OPT = {
+  predikat:[["Sangat Baik",100],["Baik",80],["Butuh Perbaikan",60],["Kurang",40],["Sangat Kurang",20]],
+  fb:[["Sangat Baik",100],["Baik",80],["Butuh Perbaikan",60],["Kurang",40],["Sangat Kurang",20]],
+  penghargaan:[["Lingkup internasional",100],["Lingkup nasional",75],["Lingkup lintas instansi",50],["Lingkup instansi",25],["Tidak pernah mendapat penghargaan",0]],
+  tim:[["Ketua tim lintas instansi",100],["Ketua tim internal instansi",75],["Anggota tim lintas instansi",50],["Anggota tim internal instansi",25],["Tidak ada penugasan",0]],
+  lama:[["5 tahun ke atas",100],["3-4 tahun",80],["Kurang dari 3 tahun",60]],
+  ragam:[["Lintas instansi",100],["Lintas unit kerja",80],["Hanya satu unit kerja",60]],
+  nondef:[["Penjabat Kepala Daerah (non-ASN)",100],["Plt. di jenjang jabatan lebih tinggi",80],["Plt. di jabatan setara",60],["Plh. di jenjang jabatan lebih tinggi",40],["Plh. di jabatan setara",20],["Belum pernah",0]],
+  pend:[["Doktor (S3)",100],["Magister (S2)",90],["Sarjana / Diploma IV",80],["Diploma III",70],["SLTA sederajat",60]],
+  ilmu:[["Sesuai rumpun jabatan target",100],["Tidak sesuai",50]],
+  disiplin:[["Tidak pernah dihukum disiplin",100],["Pernah hukuman ringan",75],["Pernah hukuman sedang",50],["Pernah hukuman berat",25],["Sedang menjalani hukuman",0]]
+};
+const JENJANG = [["JPT Madya",80,20,75,25],["JPT Pratama",70,30,65,35],["Jabatan Administrator",60,40,55,45],["Jabatan Pengawas",50,50,45,55]];
+const $ = id => document.getElementById(id);
+const fmt = n => (Math.round(n*100)/100).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
+const clamp = (v,lo,hi) => Math.min(hi,Math.max(lo,isFinite(v)?v:0));
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+
+for (const k in OPT) { const s = $(k); OPT[k].forEach(([t,v],i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=t; s.appendChild(o); }); }
+JENJANG.forEach((j,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=`${j[0]} (${j[1]}% kotak / ${j[2]}% teknis)`; $("jenjang").appendChild(o); });
+
+const val = k => OPT[k][+$(k).value][1];
+const catOf = n => n>=80 ? 2 : n>=60 ? 1 : 0;
+const CAT_Y = ["Di bawah ekspektasi","Sesuai ekspektasi","Di atas ekspektasi"];
+const CAT_X = ["Potensial rendah","Potensial menengah","Potensial tinggi"];
+const BOX = [[1,3,6],[2,5,8],[4,7,9]]; // [kinerja][potensial]
+
+function scoreSertif(n){ n=Math.floor(n); return n>=8?100:n>=6?75:n>=4?50:n>=1?25:0; }
+function scoreSertifikasi(n){ n=Math.floor(n); return n>=3?100:n>=1?50:0; }
+
+function compute(){
+  const rows = [];
+  const add = (grp,name,w,v) => rows.push({grp,name,w,v,t:w*v/100});
+  add("Y","Penilaian kinerja",60,val("predikat"));
+  add("Y","Penghargaan",15,val("penghargaan"));
+  add("Y","Penugasan tim kerja",15,val("tim"));
+  add("Y","Umpan balik 360°",10,val("fb"));
+  const peng = (scoreSertif(clamp(num("sertif"),0,999)) + scoreSertifikasi(clamp(num("sertifikasi"),0,999))) / 2;
+  const pengalaman = (val("lama")+val("ragam")+val("nondef"))/3;
+  add("X","Penilaian kompetensi",20,clamp(num("kompetensi"),0,100));
+  add("X","Pengembangan kompetensi",10,peng);
+  add("X","Pengalaman jabatan",10,pengalaman);
+  add("X","Penilaian potensi",25,clamp(num("potensi"),0,40)/40*100);
+  add("X","Pendidikan formal",10,val("pend"));
+  add("X","Kesesuaian bidang ilmu",10,val("ilmu"));
+  add("X","Rekam jejak disiplin",15,val("disiplin"));
+  const Y = rows.filter(r=>r.grp==="Y").reduce((a,r)=>a+r.t,0);
+  const X = rows.filter(r=>r.grp==="X").reduce((a,r)=>a+r.t,0);
+  const cy = catOf(Y), cx = catOf(X), box = BOX[cy][cx];
+  const NT = 0.5*Y + 0.5*X;
+  const succ = box>=7;
+  const tv = $("teknis").value.trim();
+  const j = JENJANG[+$("jenjang").value];
+  const wt = $("adaptif").checked ? j[4] : j[2], wb = $("adaptif").checked ? j[3] : j[1];
+  const teknis = tv==="" ? null : clamp(parseFloat(tv),0,100);
+  const final = (succ && teknis!==null) ? (wb/100)*NT + (wt/100)*teknis : null;
+  return {rows,Y,X,cy,cx,box,NT,succ,teknis,final,wb,wt,j};
+}
+
+// build 3x3 grid once
+const g = $("grid");
+const order = [2,1,0];
+const cells = {};
+order.forEach(cy=>{ for(let cx=0;cx<3;cx++){ const n = BOX[cy][cx]; const d=document.createElement("div"); d.className="cell"+(n>=7?" succ":""); d.textContent=n; cells[n]=d; g.appendChild(d);} });
+const ay=document.createElement("div"); ay.className="ax y"; ay.textContent="Kinerja"; g.prepend(ay);
+// grid rows: place Y axis label spanning rows
+const sp=document.createElement("div"); g.appendChild(sp);
+["Potensial rendah","menengah","tinggi"].forEach(t=>{ const d=document.createElement("div"); d.className="ax"; d.textContent=t; d.style.textAlign="center"; g.appendChild(d); });
+
+function render(){
+  const r = compute();
+  for (const n in cells) cells[n].classList.toggle("on", +n===r.box);
+  $("y").textContent = fmt(r.Y); $("yc").textContent = CAT_Y[r.cy];
+  $("x").textContent = fmt(r.X); $("xc").textContent = CAT_X[r.cx];
+  $("box").textContent = r.box; $("boxd").textContent = `${CAT_Y[r.cy]}, ${CAT_X[r.cx].toLowerCase()}`;
+  $("nt").textContent = fmt(r.NT);
+  const s = $("succ");
+  s.textContent = r.succ ? (r.box===9 ? "Masuk rencana suksesi, kotak 9 diutamakan" : "Masuk rencana suksesi (kotak 7-9)") : "Belum masuk rencana suksesi";
+  s.className = "badge" + (r.succ ? "" : " no");
+  const f = $("final");
+  if (!r.succ) f.innerHTML = "Kompetensi teknis hanya dinilai untuk talenta di kotak 7, 8, dan 9.";
+  else if (r.final===null) f.innerHTML = "Isi nilai kompetensi teknis untuk melihat Nilai Akhir Talenta.";
+  else f.innerHTML = `Nilai Akhir Talenta<br><b>${fmt(r.final)}</b> <span style="color:var(--muted)">= ${r.wb}% × ${fmt(r.NT)} + ${r.wt}% × ${fmt(r.teknis)} (${r.j[0]})</span>`;
+  $("tb").innerHTML = "<tr><th>Indikator</th><th>Bobot</th><th>Nilai</th><th>Terbobot</th></tr>" +
+    ["Y","X"].map(grp=>`<tr><th colspan="4" style="text-align:left;color:var(--ink);padding-top:10px">${grp==="Y"?"Sumbu Kinerja":"Sumbu Potensial"}</th></tr>` +
+      r.rows.filter(x=>x.grp===grp).map(x=>`<tr><td>${x.name}</td><td>${x.w}%</td><td>${fmt(x.v)}</td><td>${fmt(x.t)}</td></tr>`).join("") +
+      `<tr><td><b>Total</b></td><td>100%</td><td></td><td><b>${fmt(grp==="Y"?r.Y:r.X)}</b></td></tr>`).join("");
+  $("bbox").textContent = r.box; $("bnt").textContent = fmt(r.NT);
+  return r;
+}
+
+const BUDI = {predikat:0,penghargaan:1,tim:1,fb:2,kompetensi:90,sertif:4,sertifikasi:2,lama:1,ragam:0,nondef:1,potensi:38,pend:1,ilmu:0,disiplin:0,jenjang:1,teknis:90,adaptif:false};
+const BLANK = {predikat:4,penghargaan:4,tim:4,fb:4,kompetensi:"",sertif:"",sertifikasi:"",lama:2,ragam:2,nondef:5,potensi:"",pend:4,ilmu:1,disiplin:0,jenjang:1,teknis:"",adaptif:false};
+function load(o,msg){ for (const k in o){ const el=$(k); if(el.type==="checkbox") el.checked=o[k]; else el.value=o[k]; } $("note").textContent=msg; render(); }
+$("ex").onclick = () => load(BUDI,"Terisi dengan contoh Sdr. Budi dari dokumen (jabatan target JPT Pratama). Ganti isian dengan datamu.");
+$("rs").onclick = () => load(BLANK,"Isian dikosongkan. Pilih dan isi data untuk menghitung.");
+$("f").addEventListener("input",()=>{ $("note").textContent="Menghitung dari isianmu. Hasil bersifat simulasi."; render(); });
+load(BUDI,$("note").textContent);
+</script>
+
+</body>
+</html>
